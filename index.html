@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deriving Sethares from Mechanical Stress</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Playfair+Display:wght@400;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a25;
+            --text-primary: #e8e6e3;
+            --text-secondary: #9a9590;
+            --accent-warm: #e85d04;
+            --accent-cool: #4cc9f0;
+            --stress-low: #1a5f7a;
+            --stress-mid: #f7b32b;
+            --stress-high: #d90429;
+            --stress-plastic: #ff006e;
+            --border: #2a2a35;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+        
+        .subtitle {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            letter-spacing: 0.3px;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        
+        .panel-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        canvas {
+            display: block;
+            border-radius: 4px;
+        }
+        
+        .string-canvas {
+            background: linear-gradient(180deg, #0d0d12 0%, #151520 100%);
+            width: 100%;
+            height: 180px;
+        }
+        
+        .stress-canvas {
+            background: #0d0d12;
+            width: 100%;
+            height: 60px;
+            margin-top: 8px;
+        }
+        
+        .controls-grid {
+            display: grid;
+            gap: 16px;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-tertiary);
+            border-radius: 2px;
+            appearance: none;
+            cursor: pointer;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            background: var(--accent-cool);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        
+        select {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: var(--accent-cool);
+        }
+        
+        .value-display {
+            font-size: 0.85rem;
+            color: var(--accent-cool);
+            font-weight: 500;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+        
+        .metric {
+            background: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        .metric-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .metric-value.l1 { color: #4cc9f0; }
+        .metric-value.l2 { color: #f7b32b; }
+        .metric-value.linf { color: #d90429; }
+        .metric-value.plastic { color: #ff006e; }
+        
+        .comparison-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        
+        .curve-canvas {
+            background: #0d0d12;
+            width: 100%;
+            height: 200px;
+        }
+        
+        .matrix-canvas {
+            background: #0d0d12;
+            width: 100%;
+            height: 280px;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 16px;
+            margin-top: 8px;
+            font-size: 0.65rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent-cool);
+            cursor: pointer;
+        }
+        
+        .checkbox-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        
+        .theory-note {
+            background: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            margin-top: 12px;
+            border-left: 3px solid var(--accent-warm);
+        }
+        
+        .theory-note strong {
+            color: var(--text-primary);
+        }
+        
+        .color-scale {
+            height: 12px;
+            border-radius: 2px;
+            margin-top: 8px;
+            background: linear-gradient(90deg, 
+                var(--stress-low) 0%, 
+                var(--stress-mid) 50%, 
+                var(--stress-high) 100%);
+        }
+        
+        .scale-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        
+        .freq-display {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        
+        .freq-item {
+            text-align: center;
+        }
+        
+        .freq-hz {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--accent-warm);
+        }
+        
+        .freq-label-small {
+            font-size: 0.55rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+        
+        .ratio-display {
+            text-align: center;
+            padding: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            margin-top: 8px;
+        }
+        
+        .ratio-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .ratio-label {
+            font-size: 0.55rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .plastic-indicator {
+            margin-top: 12px;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            border-left: 3px solid var(--stress-plastic);
+        }
+        
+        .plastic-bar {
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        
+        .plastic-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--stress-mid), var(--stress-plastic));
+            border-radius: 4px;
+            transition: width 0.1s ease;
+        }
+        
+        .plastic-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Deriving Sethares's Dissonance from Mechanical Stress</h1>
+    <p class="subtitle">Hypothesis: Sensory roughness tracks cumulative stress on el tímpano approaching plastic deformation threshold</p>
+    
+    <div class="main-grid">
+        <div class="left-column">
+            <div class="panel">
+                <div class="panel-title">Vibrating String — Superposition of Two Harmonics</div>
+                <canvas id="stringCanvas" class="string-canvas"></canvas>
+                <canvas id="stressCanvas" class="stress-canvas"></canvas>
+                
+                <div class="color-scale"></div>
+                <div class="scale-labels">
+                    <span>Low Stress</span>
+                    <span>Medium</span>
+                    <span>High Stress</span>
+                </div>
+                
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-label">L¹ (Mean Abs)</div>
+                        <div class="metric-value l1" id="l1Value">0.000</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">L² (RMS)</div>
+                        <div class="metric-value l2" id="l2Value">0.000</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">L∞ (Max)</div>
+                        <div class="metric-value linf" id="linfValue">0.000</div>
+                    </div>
+                </div>
+                
+                <div class="plastic-indicator">
+                    <div class="metric-label">Plastic Deformation Risk</div>
+                    <div class="plastic-bar">
+                        <div class="plastic-fill" id="plasticFill" style="width: 0%"></div>
+                    </div>
+                    <div class="plastic-label">
+                        <span>Elastic</span>
+                        <span id="plasticPercent">0%</span>
+                        <span>Plastic</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="comparison-row">
+                <div class="panel">
+                    <div class="panel-title">Dissonance Curves — Sethares vs Stress Norms</div>
+                    <canvas id="curveCanvas" class="curve-canvas"></canvas>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #888"></div>
+                            <span>Sethares</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #4cc9f0"></div>
+                            <span>L¹</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #f7b32b"></div>
+                            <span>L²</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #d90429"></div>
+                            <span>L∞</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ff006e"></div>
+                            <span>Plastic</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">Harmonic Interaction Matrix</div>
+                    <canvas id="matrixCanvas" class="matrix-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="right-column">
+            <div class="panel controls-grid">
+                <div class="panel-title">Parameters</div>
+                
+                <div class="control-group">
+                    <label>Harmonic 1 (n)</label>
+                    <input type="range" id="harmonic1" min="1" max="16" value="1" step="1">
+                    <span class="value-display" id="h1Display">1</span>
+                </div>
+                
+                <div class="control-group">
+                    <label>Harmonic 2 (m)</label>
+                    <input type="range" id="harmonic2" min="1" max="16" value="2" step="1">
+                    <span class="value-display" id="h2Display">2</span>
+                </div>
+                
+                <div class="ratio-display">
+                    <div class="ratio-value" id="ratioDisplay">2:1</div>
+                    <div class="ratio-label">Frequency Ratio (m:n)</div>
+                </div>
+                
+                <div class="freq-display">
+                    <div class="freq-item">
+                        <div class="freq-hz" id="freq1Display">110 Hz</div>
+                        <div class="freq-label-small">f₁ = n × f₀</div>
+                    </div>
+                    <div class="freq-item">
+                        <div class="freq-hz" id="freq2Display">220 Hz</div>
+                        <div class="freq-label-small">f₂ = m × f₀</div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Base Frequency f₀ (Hz)</label>
+                    <input type="range" id="baseFreq" min="55" max="440" value="110" step="5">
+                    <span class="value-display" id="baseFreqDisplay">110 Hz</span>
+                </div>
+                
+                <div class="control-group">
+                    <label>Amplitude 1</label>
+                    <input type="range" id="amp1" min="0" max="1" value="0.5" step="0.01">
+                    <span class="value-display" id="amp1Display">0.50</span>
+                </div>
+                
+                <div class="control-group">
+                    <label>Amplitude 2</label>
+                    <input type="range" id="amp2" min="0" max="1" value="0.5" step="0.01">
+                    <span class="value-display" id="amp2Display">0.50</span>
+                </div>
+                
+                <div class="control-group">
+                    <label>Stress Function (for visualization)</label>
+                    <select id="stressFunction">
+                        <option value="l1">L¹ Norm (Mean Absolute Curvature)</option>
+                        <option value="l2" selected>L² Norm (RMS Curvature)</option>
+                        <option value="linf">L∞ Norm (Max Curvature)</option>
+                        <option value="plastic">Plastic Threshold Exceedance</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Plastic Deformation Threshold</label>
+                    <input type="range" id="plasticThreshold" min="0.1" max="2" value="0.8" step="0.05">
+                    <span class="value-display" id="plasticDisplay">0.80</span>
+                </div>
+                
+                <div class="control-group">
+                    <label>Animation Speed</label>
+                    <input type="range" id="animSpeed" min="0.1" max="3" value="1" step="0.1">
+                    <span class="value-display" id="speedDisplay">1.0×</span>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="showComponents" checked>
+                    <label class="checkbox-label">Show individual harmonics</label>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="pauseAnim">
+                    <label class="checkbox-label">Pause animation</label>
+                </div>
+                
+                <div class="theory-note">
+                    <strong>Core hypothesis:</strong> Sethares's dissonance curve emerges from the mechanical stress (curvature) induced on a vibrating membrane. When two harmonics combine, the local curvature varies along the string. <strong>Roughness</strong> may track the probability of approaching plastic deformation threshold — the "cost function" of risking permanent damage to the tímpano.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Canvas setup
+        const stringCanvas = document.getElementById('stringCanvas');
+        const stressCanvas = document.getElementById('stressCanvas');
+        const curveCanvas = document.getElementById('curveCanvas');
+        const matrixCanvas = document.getElementById('matrixCanvas');
+        
+        const stringCtx = stringCanvas.getContext('2d');
+        const stressCtx = stressCanvas.getContext('2d');
+        const curveCtx = curveCanvas.getContext('2d');
+        const matrixCtx = matrixCanvas.getContext('2d');
+        
+        // High DPI setup
+        function setupCanvas(canvas, ctx) {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            return { width: rect.width, height: rect.height };
+        }
+        
+        let stringDim, stressDim, curveDim, matrixDim;
+        
+        function initCanvases() {
+            stringDim = setupCanvas(stringCanvas, stringCtx);
+            stressDim = setupCanvas(stressCanvas, stressCtx);
+            curveDim = setupCanvas(curveCanvas, curveCtx);
+            matrixDim = setupCanvas(matrixCanvas, matrixCtx);
+        }
+        
+        // Parameters
+        let params = {
+            h1: 1,
+            h2: 2,
+            baseFreq: 110,
+            amp1: 0.5,
+            amp2: 0.5,
+            stressFunc: 'l2',
+            plasticThreshold: 0.8,
+            animSpeed: 1,
+            showComponents: true,
+            paused: false
+        };
+        
+        // Sethares parameters (from the 1993 paper)
+        const sethares = {
+            a: 3.5,
+            b: 5.75,
+            dStar: 0.24,
+            s1: 0.021,
+            s2: 19
+        };
+        
+        // String displacement functions
+        function stringDisplacement(x, n, amp, t, freq) {
+            // Standing wave: sin(n*pi*x) * cos(2*pi*f*t)
+            // where f = n * baseFreq for nth harmonic
+            const omega = 2 * Math.PI * n * freq;
+            return amp * Math.sin(n * Math.PI * x) * Math.cos(omega * t);
+        }
+        
+        function combinedDisplacement(x, t) {
+            const y1 = stringDisplacement(x, params.h1, params.amp1, t, params.baseFreq);
+            const y2 = stringDisplacement(x, params.h2, params.amp2, t, params.baseFreq);
+            return { combined: y1 + y2, y1, y2 };
+        }
+        
+        // Second derivative (curvature proxy for stress)
+        function curvature(x, n, amp, t, freq) {
+            // d²y/dx² = -n²π² * amp * sin(nπx) * cos(ωt)
+            const omega = 2 * Math.PI * n * freq;
+            return -n * n * Math.PI * Math.PI * amp * Math.sin(n * Math.PI * x) * Math.cos(omega * t);
+        }
+        
+        function combinedCurvature(x, t) {
+            const c1 = curvature(x, params.h1, params.amp1, t, params.baseFreq);
+            const c2 = curvature(x, params.h2, params.amp2, t, params.baseFreq);
+            return c1 + c2;
+        }
+        
+        // Stress metrics computation (time-averaged over one period)
+        function computeStressMetrics() {
+            const samples = 200;  // spatial samples
+            const timeSamples = 100;  // temporal samples
+            
+            // Period based on LCM consideration - use longer period
+            const period = 1 / params.baseFreq;
+            
+            let l1Sum = 0, l2Sum = 0, linfMax = 0;
+            let plasticExceedance = 0;
+            
+            for (let ti = 0; ti < timeSamples; ti++) {
+                const t = (ti / timeSamples) * period;
+                
+                let instantL1 = 0, instantL2 = 0, instantLinf = 0;
+                let instantPlastic = 0;
+                
+                for (let xi = 0; xi < samples; xi++) {
+                    const x = xi / samples;
+                    const c = Math.abs(combinedCurvature(x, t));
+                    
+                    instantL1 += c;
+                    instantL2 += c * c;
+                    instantLinf = Math.max(instantLinf, c);
+                    
+                    // Plastic threshold exceedance
+                    const threshold = params.plasticThreshold * params.h1 * params.h1 * Math.PI * Math.PI;
+                    if (c > threshold) {
+                        instantPlastic += (c - threshold);
+                    }
+                }
+                
+                l1Sum += instantL1 / samples;
+                l2Sum += Math.sqrt(instantL2 / samples);
+                linfMax = Math.max(linfMax, instantLinf);
+                plasticExceedance += instantPlastic / samples;
+            }
+            
+            // Normalize
+            const baseScale = params.h1 * params.h1 * Math.PI * Math.PI;
+            
+            return {
+                l1: (l1Sum / timeSamples) / baseScale,
+                l2: (l2Sum / timeSamples) / baseScale,
+                linf: linfMax / baseScale,
+                plastic: plasticExceedance / timeSamples / baseScale
+            };
+        }
+        
+        // Sethares dissonance function
+        function setharesDissonance(f1, f2, v1 = 1, v2 = 1) {
+            const fmin = Math.min(f1, f2);
+            const s = sethares.dStar / (sethares.s1 * fmin + sethares.s2);
+            const fdiff = Math.abs(f2 - f1);
+            
+            return v1 * v2 * (Math.exp(-sethares.a * s * fdiff) - Math.exp(-sethares.b * s * fdiff));
+        }
+        
+        // Compute stress for harmonic pair
+        function computeStressForPair(n, m, func = 'l2') {
+            const oldH1 = params.h1;
+            const oldH2 = params.h2;
+            
+            params.h1 = n;
+            params.h2 = m;
+            
+            const metrics = computeStressMetrics();
+            
+            params.h1 = oldH1;
+            params.h2 = oldH2;
+            
+            switch (func) {
+                case 'l1': return metrics.l1;
+                case 'l2': return metrics.l2;
+                case 'linf': return metrics.linf;
+                case 'plastic': return metrics.plastic;
+                default: return metrics.l2;
+            }
+        }
+        
+        // Color interpolation for stress
+        function stressColor(value, maxVal) {
+            const t = Math.min(value / maxVal, 1);
+            
+            if (t < 0.5) {
+                // Low to mid
+                const s = t * 2;
+                return `rgb(${26 + s * (247 - 26)}, ${95 + s * (179 - 95)}, ${122 + s * (43 - 122)})`;
+            } else {
+                // Mid to high
+                const s = (t - 0.5) * 2;
+                return `rgb(${247 + s * (217 - 247)}, ${179 - s * 179}, ${43 - s * 43})`;
+            }
+        }
+        
+        // Animation
+        let animTime = 0;
+        let lastTimestamp = 0;
+        
+        function draw(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+            
+            if (!params.paused) {
+                animTime += dt * params.animSpeed;
+            }
+            
+            drawString();
+            drawStressBar();
+            updateMetrics();
+            
+            requestAnimationFrame(draw);
+        }
+        
+        function drawString() {
+            const ctx = stringCtx;
+            const { width, height } = stringDim;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const padding = 40;
+            const stringWidth = width - 2 * padding;
+            const centerY = height / 2;
+            const amplitude = height * 0.35;
+            
+            // Draw axis
+            ctx.strokeStyle = '#2a2a35';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padding, centerY);
+            ctx.lineTo(width - padding, centerY);
+            ctx.stroke();
+            
+            // Draw fixed ends
+            ctx.fillStyle = '#4a4a55';
+            ctx.beginPath();
+            ctx.arc(padding, centerY, 5, 0, Math.PI * 2);
+            ctx.arc(width - padding, centerY, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            const points = 300;
+            const t = animTime;
+            
+            // Draw individual components if enabled
+            if (params.showComponents) {
+                // Harmonic 1
+                ctx.strokeStyle = 'rgba(76, 201, 240, 0.4)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                for (let i = 0; i <= points; i++) {
+                    const x = i / points;
+                    const y = stringDisplacement(x, params.h1, params.amp1, t, params.baseFreq);
+                    const screenX = padding + x * stringWidth;
+                    const screenY = centerY - y * amplitude;
+                    if (i === 0) ctx.moveTo(screenX, screenY);
+                    else ctx.lineTo(screenX, screenY);
+                }
+                ctx.stroke();
+                
+                // Harmonic 2
+                ctx.strokeStyle = 'rgba(232, 93, 4, 0.4)';
+                ctx.beginPath();
+                for (let i = 0; i <= points; i++) {
+                    const x = i / points;
+                    const y = stringDisplacement(x, params.h2, params.amp2, t, params.baseFreq);
+                    const screenX = padding + x * stringWidth;
+                    const screenY = centerY - y * amplitude;
+                    if (i === 0) ctx.moveTo(screenX, screenY);
+                    else ctx.lineTo(screenX, screenY);
+                }
+                ctx.stroke();
+            }
+            
+            // Draw combined string with stress coloring
+            ctx.lineWidth = 3;
+            
+            // Find max curvature for normalization
+            let maxCurv = 0;
+            for (let i = 0; i <= points; i++) {
+                const x = i / points;
+                maxCurv = Math.max(maxCurv, Math.abs(combinedCurvature(x, t)));
+            }
+            if (maxCurv === 0) maxCurv = 1;
+            
+            // Draw segments with color based on local stress
+            for (let i = 0; i < points; i++) {
+                const x1 = i / points;
+                const x2 = (i + 1) / points;
+                
+                const disp1 = combinedDisplacement(x1, t);
+                const disp2 = combinedDisplacement(x2, t);
+                
+                const curv = Math.abs(combinedCurvature((x1 + x2) / 2, t));
+                
+                ctx.strokeStyle = stressColor(curv, maxCurv);
+                ctx.beginPath();
+                ctx.moveTo(padding + x1 * stringWidth, centerY - disp1.combined * amplitude);
+                ctx.lineTo(padding + x2 * stringWidth, centerY - disp2.combined * amplitude);
+                ctx.stroke();
+            }
+            
+            // Labels
+            ctx.fillStyle = '#9a9590';
+            ctx.font = '10px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText('x = 0', padding, height - 10);
+            ctx.fillText('x = 1', width - padding, height - 10);
+        }
+        
+        function drawStressBar() {
+            const ctx = stressCtx;
+            const { width, height } = stressDim;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const padding = 40;
+            const barWidth = width - 2 * padding;
+            const t = animTime;
+            
+            const points = 200;
+            
+            // Find max for normalization
+            let maxCurv = 0;
+            for (let i = 0; i <= points; i++) {
+                const x = i / points;
+                maxCurv = Math.max(maxCurv, Math.abs(combinedCurvature(x, t)));
+            }
+            if (maxCurv === 0) maxCurv = 1;
+            
+            // Draw stress bar
+            const barHeight = height - 20;
+            const segmentWidth = barWidth / points;
+            
+            for (let i = 0; i < points; i++) {
+                const x = i / points;
+                const curv = Math.abs(combinedCurvature(x, t));
+                
+                ctx.fillStyle = stressColor(curv, maxCurv);
+                ctx.fillRect(padding + i * segmentWidth, 10, segmentWidth + 1, barHeight);
+            }
+            
+            // Plastic threshold line
+            const threshold = params.plasticThreshold * params.h1 * params.h1 * Math.PI * Math.PI;
+            if (threshold < maxCurv) {
+                const thresholdPos = threshold / maxCurv;
+                ctx.strokeStyle = '#ff006e';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                // Draw as indicator on top
+            }
+            ctx.setLineDash([]);
+        }
+        
+        function updateMetrics() {
+            const metrics = computeStressMetrics();
+            
+            document.getElementById('l1Value').textContent = metrics.l1.toFixed(3);
+            document.getElementById('l2Value').textContent = metrics.l2.toFixed(3);
+            document.getElementById('linfValue').textContent = metrics.linf.toFixed(3);
+            
+            // Plastic risk as percentage
+            const plasticRisk = Math.min(metrics.linf / 2, 1) * 100;
+            document.getElementById('plasticFill').style.width = plasticRisk + '%';
+            document.getElementById('plasticPercent').textContent = plasticRisk.toFixed(0) + '%';
+        }
+        
+        // Draw comparison curves
+        function drawCurves() {
+            const ctx = curveCtx;
+            const { width, height } = curveDim;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const padding = { left: 45, right: 20, top: 20, bottom: 35 };
+            const plotWidth = width - padding.left - padding.right;
+            const plotHeight = height - padding.top - padding.bottom;
+            
+            // Draw axes
+            ctx.strokeStyle = '#2a2a35';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, padding.top);
+            ctx.lineTo(padding.left, height - padding.bottom);
+            ctx.lineTo(width - padding.right, height - padding.bottom);
+            ctx.stroke();
+            
+            // X-axis labels
+            ctx.fillStyle = '#9a9590';
+            ctx.font = '9px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText('1:1', padding.left, height - 10);
+            ctx.fillText('2:1', padding.left + plotWidth, height - 10);
+            ctx.fillText('Frequency Ratio', padding.left + plotWidth / 2, height - 8);
+            
+            // Y-axis label
+            ctx.save();
+            ctx.translate(12, padding.top + plotHeight / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = 'center';
+            ctx.fillText('Dissonance', 0, 0);
+            ctx.restore();
+            
+            // Compute curves
+            const baseFreq = params.baseFreq;
+            const curvePoints = 100;
+            
+            // Store curve data
+            const curves = {
+                sethares: [],
+                l1: [],
+                l2: [],
+                linf: [],
+                plastic: []
+            };
+            
+            // Sample points from ratio 1.0 to 2.0
+            for (let i = 0; i <= curvePoints; i++) {
+                const ratio = 1 + i / curvePoints;
+                const f1 = baseFreq;
+                const f2 = baseFreq * ratio;
+                
+                // Sethares curve
+                curves.sethares.push(setharesDissonance(f1, f2, params.amp1, params.amp2));
+                
+                // Stress curves - using continuous frequency ratio
+                // Approximate by interpolating between harmonics
+                const nearestH1 = 1;
+                const nearestH2 = Math.round(ratio);
+                
+                // For smoother curves, compute at fractional harmonics
+                const oldH1 = params.h1;
+                const oldH2 = params.h2;
+                params.h1 = 1;
+                params.h2 = ratio;  // Use ratio directly
+                
+                const metrics = computeStressMetrics();
+                curves.l1.push(metrics.l1);
+                curves.l2.push(metrics.l2);
+                curves.linf.push(metrics.linf);
+                curves.plastic.push(metrics.plastic);
+                
+                params.h1 = oldH1;
+                params.h2 = oldH2;
+            }
+            
+            // Normalize each curve
+            function normalize(arr) {
+                const max = Math.max(...arr);
+                return max > 0 ? arr.map(v => v / max) : arr;
+            }
+            
+            const normSethares = normalize(curves.sethares);
+            const normL1 = normalize(curves.l1);
+            const normL2 = normalize(curves.l2);
+            const normLinf = normalize(curves.linf);
+            const normPlastic = normalize(curves.plastic);
+            
+            // Draw curves
+            function drawCurve(data, color, lineWidth = 2) {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = lineWidth;
+                ctx.beginPath();
+                for (let i = 0; i <= curvePoints; i++) {
+                    const x = padding.left + (i / curvePoints) * plotWidth;
+                    const y = padding.top + (1 - data[i]) * plotHeight;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            
+            drawCurve(normSethares, '#888888', 2.5);
+            drawCurve(normL1, '#4cc9f0', 1.5);
+            drawCurve(normL2, '#f7b32b', 1.5);
+            drawCurve(normLinf, '#d90429', 1.5);
+            drawCurve(normPlastic, '#ff006e', 1.5);
+            
+            // Mark current position
+            const currentRatio = params.h2 / params.h1;
+            if (currentRatio >= 1 && currentRatio <= 2) {
+                const markerX = padding.left + ((currentRatio - 1)) * plotWidth;
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(markerX, padding.top);
+                ctx.lineTo(markerX, height - padding.bottom);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+        
+        // Draw harmonic matrix
+        function drawMatrix() {
+            const ctx = matrixCtx;
+            const { width, height } = matrixDim;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const padding = { left: 40, right: 20, top: 30, bottom: 40 };
+            const gridSize = 12;  // 12x12 matrix
+            
+            const cellWidth = (width - padding.left - padding.right) / gridSize;
+            const cellHeight = (height - padding.top - padding.bottom) / gridSize;
+            
+            // Compute all stress values
+            const stressValues = [];
+            let maxStress = 0;
+            
+            for (let n = 1; n <= gridSize; n++) {
+                stressValues[n] = [];
+                for (let m = 1; m <= gridSize; m++) {
+                    const stress = computeStressForPair(n, m, params.stressFunc);
+                    stressValues[n][m] = stress;
+                    maxStress = Math.max(maxStress, stress);
+                }
+            }
+            
+            // Draw cells
+            for (let n = 1; n <= gridSize; n++) {
+                for (let m = 1; m <= gridSize; m++) {
+                    const x = padding.left + (n - 1) * cellWidth;
+                    const y = padding.top + (m - 1) * cellHeight;
+                    
+                    const stress = stressValues[n][m];
+                    ctx.fillStyle = stressColor(stress, maxStress);
+                    ctx.fillRect(x, y, cellWidth - 1, cellHeight - 1);
+                    
+                    // Highlight current selection
+                    if (n === params.h1 && m === params.h2) {
+                        ctx.strokeStyle = '#fff';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x, y, cellWidth - 1, cellHeight - 1);
+                    }
+                }
+            }
+            
+            // Labels
+            ctx.fillStyle = '#9a9590';
+            ctx.font = '9px JetBrains Mono';
+            ctx.textAlign = 'center';
+            
+            // X-axis labels
+            for (let n = 1; n <= gridSize; n++) {
+                const x = padding.left + (n - 0.5) * cellWidth;
+                ctx.fillText(n.toString(), x, height - padding.bottom + 15);
+            }
+            ctx.fillText('Harmonic n', padding.left + (gridSize * cellWidth) / 2, height - 8);
+            
+            // Y-axis labels
+            ctx.textAlign = 'right';
+            for (let m = 1; m <= gridSize; m++) {
+                const y = padding.top + (m - 0.5) * cellHeight + 3;
+                ctx.fillText(m.toString(), padding.left - 5, y);
+            }
+            
+            ctx.save();
+            ctx.translate(12, padding.top + (gridSize * cellHeight) / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = 'center';
+            ctx.fillText('Harmonic m', 0, 0);
+            ctx.restore();
+            
+            // Title with current stress function
+            ctx.fillStyle = '#e8e6e3';
+            ctx.font = '10px JetBrains Mono';
+            ctx.textAlign = 'center';
+            const funcNames = { l1: 'L¹', l2: 'L²', linf: 'L∞', plastic: 'Plastic Risk' };
+            ctx.fillText(`Stress: ${funcNames[params.stressFunc]}`, width / 2, 15);
+        }
+        
+        // Event listeners
+        function setupControls() {
+            const h1Slider = document.getElementById('harmonic1');
+            const h2Slider = document.getElementById('harmonic2');
+            const baseFreqSlider = document.getElementById('baseFreq');
+            const amp1Slider = document.getElementById('amp1');
+            const amp2Slider = document.getElementById('amp2');
+            const stressFuncSelect = document.getElementById('stressFunction');
+            const plasticSlider = document.getElementById('plasticThreshold');
+            const speedSlider = document.getElementById('animSpeed');
+            const showCompCheck = document.getElementById('showComponents');
+            const pauseCheck = document.getElementById('pauseAnim');
+            
+            function updateDisplays() {
+                document.getElementById('h1Display').textContent = params.h1;
+                document.getElementById('h2Display').textContent = params.h2;
+                document.getElementById('baseFreqDisplay').textContent = params.baseFreq + ' Hz';
+                document.getElementById('amp1Display').textContent = params.amp1.toFixed(2);
+                document.getElementById('amp2Display').textContent = params.amp2.toFixed(2);
+                document.getElementById('plasticDisplay').textContent = params.plasticThreshold.toFixed(2);
+                document.getElementById('speedDisplay').textContent = params.animSpeed.toFixed(1) + '×';
+                
+                document.getElementById('freq1Display').textContent = (params.h1 * params.baseFreq) + ' Hz';
+                document.getElementById('freq2Display').textContent = (params.h2 * params.baseFreq) + ' Hz';
+                
+                // Ratio display
+                const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+                const g = gcd(params.h2, params.h1);
+                document.getElementById('ratioDisplay').textContent = `${params.h2/g}:${params.h1/g}`;
+                
+                // Redraw static plots
+                drawCurves();
+                drawMatrix();
+            }
+            
+            h1Slider.addEventListener('input', (e) => {
+                params.h1 = parseInt(e.target.value);
+                updateDisplays();
+            });
+            
+            h2Slider.addEventListener('input', (e) => {
+                params.h2 = parseInt(e.target.value);
+                updateDisplays();
+            });
+            
+            baseFreqSlider.addEventListener('input', (e) => {
+                params.baseFreq = parseInt(e.target.value);
+                updateDisplays();
+            });
+            
+            amp1Slider.addEventListener('input', (e) => {
+                params.amp1 = parseFloat(e.target.value);
+                updateDisplays();
+            });
+            
+            amp2Slider.addEventListener('input', (e) => {
+                params.amp2 = parseFloat(e.target.value);
+                updateDisplays();
+            });
+            
+            stressFuncSelect.addEventListener('change', (e) => {
+                params.stressFunc = e.target.value;
+                updateDisplays();
+            });
+            
+            plasticSlider.addEventListener('input', (e) => {
+                params.plasticThreshold = parseFloat(e.target.value);
+                updateDisplays();
+            });
+            
+            speedSlider.addEventListener('input', (e) => {
+                params.animSpeed = parseFloat(e.target.value);
+                updateDisplays();
+            });
+            
+            showCompCheck.addEventListener('change', (e) => {
+                params.showComponents = e.target.checked;
+            });
+            
+            pauseCheck.addEventListener('change', (e) => {
+                params.paused = e.target.checked;
+            });
+            
+            // Initial update
+            updateDisplays();
+        }
+        
+        // Matrix click interaction
+        matrixCanvas.addEventListener('click', (e) => {
+            const rect = matrixCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const padding = { left: 40, right: 20, top: 30, bottom: 40 };
+            const gridSize = 12;
+            const cellWidth = (rect.width - padding.left - padding.right) / gridSize;
+            const cellHeight = (rect.height - padding.top - padding.bottom) / gridSize;
+            
+            const n = Math.floor((x - padding.left) / cellWidth) + 1;
+            const m = Math.floor((y - padding.top) / cellHeight) + 1;
+            
+            if (n >= 1 && n <= gridSize && m >= 1 && m <= gridSize) {
+                params.h1 = n;
+                params.h2 = m;
+                document.getElementById('harmonic1').value = n;
+                document.getElementById('harmonic2').value = m;
+                
+                // Trigger update
+                document.getElementById('h1Display').textContent = n;
+                document.getElementById('h2Display').textContent = m;
+                document.getElementById('freq1Display').textContent = (n * params.baseFreq) + ' Hz';
+                document.getElementById('freq2Display').textContent = (m * params.baseFreq) + ' Hz';
+                
+                const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+                const g = gcd(m, n);
+                document.getElementById('ratioDisplay').textContent = `${m/g}:${n/g}`;
+                
+                drawCurves();
+                drawMatrix();
+            }
+        });
+        
+        // Initialize
+        window.addEventListener('load', () => {
+            initCanvases();
+            setupControls();
+            requestAnimationFrame(draw);
+        });
+        
+        window.addEventListener('resize', () => {
+            initCanvases();
+            drawCurves();
+            drawMatrix();
+        });
+    </script>
+</body>
+</html>
+
